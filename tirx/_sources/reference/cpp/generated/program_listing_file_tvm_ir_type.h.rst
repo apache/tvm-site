@@ -269,6 +269,22 @@ Program Listing for File type.h
      TVM_FFI_DEFINE_OBJECT_REF_METHODS_NOTNULLABLE(AnyType, Type, AnyTypeObj);
    };
    
+   class ObjectTypeObj : public TypeObj {
+    public:
+     ffi::String type_key;
+     static void RegisterReflection() {
+       ffi::reflection::ObjectDef<ObjectTypeObj>().def_ro("type_key", &ObjectTypeObj::type_key);
+     }
+     TVM_FFI_DECLARE_OBJECT_INFO_FINAL("ir.ObjectType", ObjectTypeObj, TypeObj);
+   };
+   
+   class ObjectType : public Type {
+    public:
+     TVM_TIRX_DLL explicit ObjectType(ffi::String type_key = "ffi.Object",
+                                      Location loc = UnknownLoc());
+     TVM_FFI_DEFINE_OBJECT_REF_METHODS_NOTNULLABLE(ObjectType, Type, ObjectTypeObj);
+   };
+   
    class TensorRegionTypeObj : public TypeObj {
     public:
      static void RegisterReflection() {

@@ -71,6 +71,12 @@ Program Listing for File abi.h
      kTVMValueKindBound_,
      // Generic int64 array element access: ((int64_t*)buf)[index]
      kInt64ArrayElem,
+     // Whole borrowed TVMFFIAny / nullable object-handle array elements. Stores
+     // copy bits only: ownership acquisition, transfer and clearing are explicit.
+     kTVMFFIAnyValue,
+     kTVMFFIObjectHandle,
+     // Type tag in the header of a concrete TVMFFIObject.
+     kTVMFFIObjectTypeIndex,
    };
    
    TVM_TIRX_DLL const Op& abi_field_get_op();
@@ -79,6 +85,16 @@ Program Listing for File abi.h
    
    TVM_TIRX_DLL const Op& throw_last_error_op();
    
+   TVM_TIRX_DLL const Op& alloc_object_frame_op();
+   
+   TVM_TIRX_DLL const Op& alloc_any_frame_op();
+   
+   TVM_TIRX_DLL const Op& drop_object_slot_op();
+   
+   TVM_TIRX_DLL const Op& drop_any_slot_op();
+   
+   TVM_TIRX_DLL const Op& retain_any_slot_op();
+   
    TVM_TIRX_DLL const Op& stack_alloca_op();
    
    TVM_TIRX_DLL const Op& stack_make_shape_op();
@@ -86,6 +102,8 @@ Program Listing for File abi.h
    TVM_TIRX_DLL const Op& stack_make_dltensor_op();
    
    TVM_TIRX_DLL const Op& call_packed_op();
+   
+   TVM_TIRX_DLL const Op& store_return_op();
    
    struct CallFFIKernelAttr : public AttrsObj {
      ffi::Array<ffi::String> launch_params;

@@ -56,6 +56,8 @@ Program Listing for File transform.h
    
    TVM_TIRX_DLL Pass DecorateDeviceScope();
    
+   TVM_TIRX_DLL Pass LowerFFIABI();
+   
    TVM_TIRX_DLL Pass CreateFunctionPass(
        ffi::TypedFunction<ffi::Optional<Function>(ffi::RValueRef<Function>, IRModule, PassContext)>
            pass_func,

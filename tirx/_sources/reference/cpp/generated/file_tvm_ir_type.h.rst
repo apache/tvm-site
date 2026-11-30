@@ -95,6 +95,10 @@ Classes
 
 - :ref:`exhale_class_classtvm_1_1NoneTypeObj`
 
+- :ref:`exhale_class_classtvm_1_1ObjectType`
+
+- :ref:`exhale_class_classtvm_1_1ObjectTypeObj`
+
 - :ref:`exhale_class_classtvm_1_1OpaqueType`
 
 - :ref:`exhale_class_classtvm_1_1OpaqueTypeObj`

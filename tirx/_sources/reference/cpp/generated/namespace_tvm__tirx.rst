@@ -120,6 +120,10 @@ Functions
 
 - :ref:`exhale_function_namespacetvm_1_1tirx_1a1b15db1c13a96762cbe15a77e477c242`
 
+- :ref:`exhale_function_namespacetvm_1_1tirx_1a1aca8c8d9c2d5257ffc6c1b46e087b9e`
+
+- :ref:`exhale_function_namespacetvm_1_1tirx_1a2ddb0972ef5354a76d0e490c59c18ada`
+
 - :ref:`exhale_function_namespacetvm_1_1tirx_1a4ebd41ca02438e05c2b6d0714c5f5ab8`
 
 - :ref:`exhale_function_namespacetvm_1_1tirx_1a5b63730da4dc900fa43f8c6955bb966d`
@@ -150,9 +154,9 @@ Functions
 
 - :ref:`exhale_function_namespacetvm_1_1tirx_1a65b3f700224921b6a598b61a446c987d`
 
-- :ref:`exhale_function_namespacetvm_1_1tirx_1a53db048fd5155136776bdee0e89dc9f0`
-
 - :ref:`exhale_function_namespacetvm_1_1tirx_1a37cecf2b245875a429667fe73650f3ed`
+
+- :ref:`exhale_function_namespacetvm_1_1tirx_1a53db048fd5155136776bdee0e89dc9f0`
 
 - :ref:`exhale_function_namespacetvm_1_1tirx_1a1e257d7ea18aca9cebf18408698a5d0b`
 
@@ -173,6 +177,10 @@ Functions
 - :ref:`exhale_function_namespacetvm_1_1tirx_1ab922f1888e23b6fbe1293bcaf4345add`
 
 - :ref:`exhale_function_namespacetvm_1_1tirx_1aa292fedace40482dbe57ac63cb195e1f`
+
+- :ref:`exhale_function_namespacetvm_1_1tirx_1abf4334cdc3969db8a9a8db60bd73266e`
+
+- :ref:`exhale_function_namespacetvm_1_1tirx_1aef1a5cd93c2c1d88f4a76ca15eab016e`
 
 - :ref:`exhale_function_namespacetvm_1_1tirx_1aed615c151b18908d314e2f4fd62ae9f7`
 
@@ -250,6 +258,8 @@ Functions
 
 - :ref:`exhale_function_namespacetvm_1_1tirx_1a81317e0a86fa7540defd7c6818b0651b`
 
+- :ref:`exhale_function_namespacetvm_1_1tirx_1a3df33b1cfd056837b072577a0b8fff58`
+
 - :ref:`exhale_function_namespacetvm_1_1tirx_1ae8b502857554011de70ff0b2e9a19712`
 
 - :ref:`exhale_function_namespacetvm_1_1tirx_1a1a665ea082b7d5e471b7106cfdd155fd`
@@ -259,6 +269,8 @@ Functions
 - :ref:`exhale_function_namespacetvm_1_1tirx_1a5740d3b9ec8877243b3781efd79177f0`
 
 - :ref:`exhale_function_namespacetvm_1_1tirx_1a43ecc3374bacb9814527818a0a69e5a8`
+
+- :ref:`exhale_function_namespacetvm_1_1tirx_1a554c5ca9f24a44680098c30d00d03aab`
 
 - :ref:`exhale_function_namespacetvm_1_1tirx_1ad6a734883febf85bd248bfefd7ae2411`
 

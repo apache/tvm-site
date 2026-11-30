@@ -22,6 +22,7 @@ Derived Types
 - ``public tvm::FuncTypeObj`` (:ref:`exhale_class_classtvm_1_1FuncTypeObj`)
 - ``public tvm::MissingTypeObj`` (:ref:`exhale_class_classtvm_1_1MissingTypeObj`)
 - ``public tvm::NoneTypeObj`` (:ref:`exhale_class_classtvm_1_1NoneTypeObj`)
+- ``public tvm::ObjectTypeObj`` (:ref:`exhale_class_classtvm_1_1ObjectTypeObj`)
 - ``public tvm::OpaqueTypeObj`` (:ref:`exhale_class_classtvm_1_1OpaqueTypeObj`)
 - ``public tvm::PrimTypeObj`` (:ref:`exhale_class_classtvm_1_1PrimTypeObj`)
 - ``public tvm::PtrTypeObj`` (:ref:`exhale_class_classtvm_1_1PtrTypeObj`)

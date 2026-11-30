@@ -183,6 +183,8 @@ Program Listing for File stmt.h
    inline constexpr ffi::reflection::AttrKey<
        ffi::reflection::NativeFunctionView<ffi::Array<Var>(const CallObj* call)>>
        kRegionGetBodyParams{"FRegionGetBodyParams"};
+   inline constexpr ffi::reflection::AttrKey<bool> kRegionIsSequentialScope{
+       "TRegionIsSequentialScope"};
    inline constexpr ffi::reflection::AttrKey<
        ffi::reflection::NativeFunctionView<void(const RegionStmtObj*)>>
        kRegionValidate{"FRegionValidate"};

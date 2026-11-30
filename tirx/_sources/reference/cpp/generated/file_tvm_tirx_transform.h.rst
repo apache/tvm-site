@@ -96,9 +96,9 @@ Functions
 
 - :ref:`exhale_function_namespacetvm_1_1tirx_1_1transform_1a7d66c5587649e530020ba0734ab11297`
 
-- :ref:`exhale_function_namespacetvm_1_1tirx_1_1transform_1a38a89149c0da670e373d9c7ae6b501bf`
-
 - :ref:`exhale_function_namespacetvm_1_1tirx_1_1transform_1abb8807af44dfc09a04d15ff231d4ef13`
+
+- :ref:`exhale_function_namespacetvm_1_1tirx_1_1transform_1a38a89149c0da670e373d9c7ae6b501bf`
 
 - :ref:`exhale_function_namespacetvm_1_1tirx_1_1transform_1a785a8237936df439abe7e3486f110d47`
 
@@ -115,6 +115,8 @@ Functions
 - :ref:`exhale_function_namespacetvm_1_1tirx_1_1transform_1ae5b5e145b620cb1140beff03fb5396c4`
 
 - :ref:`exhale_function_namespacetvm_1_1tirx_1_1transform_1ac74f48965a6c72ea2ccaa13d696240a8`
+
+- :ref:`exhale_function_namespacetvm_1_1tirx_1_1transform_1a530868bc0cbb5bc8770837eed9882d29`
 
 - :ref:`exhale_function_namespacetvm_1_1tirx_1_1transform_1abbbbff31561623df0523c1f66c0ed3f6`
 
