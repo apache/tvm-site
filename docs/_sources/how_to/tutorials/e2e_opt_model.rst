@@ -54,7 +54,7 @@ PyTorch.
  .. code-block:: none
 
     Downloading: "https://download.pytorch.org/models/resnet18-f37072fd.pth" to /workspace/.cache/torch/hub/checkpoints/resnet18-f37072fd.pth
-      0%|          | 0.00/44.7M [00:00<?, ?B/s]     70%|██████▉   | 31.2M/44.7M [00:00<00:00, 327MB/s]    100%|██████████| 44.7M/44.7M [00:00<00:00, 356MB/s]
+      0%|          | 0.00/44.7M [00:00<?, ?B/s]     41%|████      | 18.4M/44.7M [00:00<00:00, 187MB/s]     96%|█████████▌| 42.8M/44.7M [00:00<00:00, 225MB/s]    100%|██████████| 44.7M/44.7M [00:00<00:00, 221MB/s]
 
 
 
