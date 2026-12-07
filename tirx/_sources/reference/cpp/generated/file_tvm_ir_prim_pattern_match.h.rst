@@ -264,9 +264,9 @@ Functions
 
 - :ref:`exhale_function_namespacetvm_1aa99dbf24a4d6e8c09587296bda16ff0d`
 
-- :ref:`exhale_function_namespacetvm_1ac58e284059c962f5a96e46d98fe24e8d`
-
 - :ref:`exhale_function_namespacetvm_1ab042ef46f754a15ae6c332babcd67907`
+
+- :ref:`exhale_function_namespacetvm_1ac58e284059c962f5a96e46d98fe24e8d`
 
 - :ref:`exhale_function_namespacetvm_1a34d3774087ee1b5cddd400921762235f`
 
