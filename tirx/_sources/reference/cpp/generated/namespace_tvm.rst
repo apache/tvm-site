@@ -720,9 +720,9 @@ Functions
 
 - :ref:`exhale_function_namespacetvm_1a96061840d12f84eeecc8fae11e245242`
 
-- :ref:`exhale_function_namespacetvm_1abde487c0197942c4ebb1b47277b89dac`
-
 - :ref:`exhale_function_namespacetvm_1abc417454badf61b154d6a8d87cd8f171`
+
+- :ref:`exhale_function_namespacetvm_1abde487c0197942c4ebb1b47277b89dac`
 
 - :ref:`exhale_function_namespacetvm_1a679ff94dec26779d8769231abb229647`
 
@@ -772,8 +772,6 @@ Functions
 
 - :ref:`exhale_function_namespacetvm_1a1eaa18dbddaa07d70c9279e0bcdac05a`
 
-- :ref:`exhale_function_namespacetvm_1a1bd0ed1cda03a92fcc524e6191105b8d`
-
 - :ref:`exhale_function_namespacetvm_1af682776c3609284f1bc3ea436e21a67a`
 
 - :ref:`exhale_function_namespacetvm_1a9d8412e5f401f59f5ca85ed556d70810`
@@ -783,6 +781,8 @@ Functions
 - :ref:`exhale_function_namespacetvm_1a7477f9c7de0148e5580333452571ad66`
 
 - :ref:`exhale_function_namespacetvm_1a01a1524b95ddb4124f838526b0af1f5c`
+
+- :ref:`exhale_function_namespacetvm_1a1bd0ed1cda03a92fcc524e6191105b8d`
 
 - :ref:`exhale_function_namespacetvm_1a598f8139c469abc4066dbdd0a0a0845d`
 
