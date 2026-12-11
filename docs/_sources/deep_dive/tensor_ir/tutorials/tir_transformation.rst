@@ -122,7 +122,7 @@ original implementation.
 
     Execution time summary:
      mean (ms)   median (ms)    max (ms)     min (ms)     std (ms)  
-       2.2816       2.2816       2.2816       2.2816       0.0000                  
+       2.2907       2.2907       2.2907       2.2907       0.0000                  
 
 
 
@@ -312,7 +312,7 @@ action involves reordering these two loops.
 
     Execution time summary:
      mean (ms)   median (ms)    max (ms)     min (ms)     std (ms)  
-       0.8264       0.8264       0.8264       0.8264       0.0000                  
+       0.8163       0.8163       0.8163       0.8163       0.0000                  
 
 
 
@@ -452,7 +452,7 @@ from the reduction update via the **decompose_reduction** primitive.
 
     Execution time summary:
      mean (ms)   median (ms)    max (ms)     min (ms)     std (ms)  
-       0.3387       0.3387       0.3387       0.3387       0.0000                  
+       0.3315       0.3315       0.3315       0.3315       0.0000                  
 
 
 
