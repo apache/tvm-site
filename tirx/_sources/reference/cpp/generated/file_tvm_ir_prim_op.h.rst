@@ -79,10 +79,6 @@ Functions
 ---------
 
 
-- :ref:`exhale_function_namespacetvm_1aa6038f945a8d7f9721fec5d8c7ae92c4`
-
-- :ref:`exhale_function_namespacetvm_1aa485f9862909e2a14b52da123de85f9f`
-
 - :ref:`exhale_function_namespacetvm_1a142e99809b29c10ce20fae8054f614b1`
 
 - :ref:`exhale_function_namespacetvm_1aaf4a06a5b8c9cb5a0aaa6bbb1998fe18`
@@ -90,6 +86,10 @@ Functions
 - :ref:`exhale_function_namespacetvm_1a35ae5e4b912ab82c46c66448e0bfdd61`
 
 - :ref:`exhale_function_namespacetvm_1ac530af613755669ca3e2d4f36999ed83`
+
+- :ref:`exhale_function_namespacetvm_1aa6038f945a8d7f9721fec5d8c7ae92c4`
+
+- :ref:`exhale_function_namespacetvm_1aa485f9862909e2a14b52da123de85f9f`
 
 - :ref:`exhale_function_namespacetvm_1a149849cabbaead13c740e7d7d17950ca`
 
@@ -113,6 +113,8 @@ Functions
 
 - :ref:`exhale_function_namespacetvm_1ac56320b19588a2b78ee6af41871589fa`
 
+- :ref:`exhale_function_namespacetvm_1ae034d880d0a0d5d575b101e6ed1381d6`
+
 - :ref:`exhale_function_namespacetvm_1a0fca6e906a15aa171db096bf0914f1e0`
 
 - :ref:`exhale_function_namespacetvm_1a82fa5ae041c35999d346c4524e46f287`
@@ -122,8 +124,6 @@ Functions
 - :ref:`exhale_function_namespacetvm_1af7f607f356df82f729b25251a597580d`
 
 - :ref:`exhale_function_namespacetvm_1ad78886b61b42488bec12a618a47bdbe9`
-
-- :ref:`exhale_function_namespacetvm_1ae034d880d0a0d5d575b101e6ed1381d6`
 
 - :ref:`exhale_function_namespacetvm_1a31e7a3e4a160a1d048e3ba741966f1a8`
 
@@ -237,10 +237,6 @@ Functions
 
 - :ref:`exhale_function_namespacetvm_1ade9bbf63c5f48528f5326d1a3d93cac7`
 
-- :ref:`exhale_function_namespacetvm_1af405877e76c4f432f4469bfae9b94a1b`
-
-- :ref:`exhale_function_namespacetvm_1aba3fb8f437bfb711df42db6f72776a35`
-
 - :ref:`exhale_function_namespacetvm_1abbb06b0efec85cc1728997ff72d63d87`
 
 - :ref:`exhale_function_namespacetvm_1ad924575a3e178b130a4dda8b2256d57f`
@@ -248,6 +244,10 @@ Functions
 - :ref:`exhale_function_namespacetvm_1ad174b199c5245939bc0f8deeba5dc99c`
 
 - :ref:`exhale_function_namespacetvm_1a10ba5266d2c645a0ca277367adf0779e`
+
+- :ref:`exhale_function_namespacetvm_1af405877e76c4f432f4469bfae9b94a1b`
+
+- :ref:`exhale_function_namespacetvm_1aba3fb8f437bfb711df42db6f72776a35`
 
 - :ref:`exhale_function_namespacetvm_1ac008d3cae5f8c9d2d5ed86b10c5ccc75`
 
@@ -565,9 +565,9 @@ Functions
 
 - :ref:`exhale_function_namespacetvm_1_1prim_1aadba219b75b265d8237c8b029c7330a0`
 
-- :ref:`exhale_function_namespacetvm_1_1prim_1af87aba868bbb26777dc0ff4244a2fa21`
-
 - :ref:`exhale_function_namespacetvm_1_1prim_1a54906dd843bafe57ec5671d433524664`
+
+- :ref:`exhale_function_namespacetvm_1_1prim_1af87aba868bbb26777dc0ff4244a2fa21`
 
 - :ref:`exhale_function_namespacetvm_1_1prim_1a14d358010405624b9bedfe35cf44f787`
 
