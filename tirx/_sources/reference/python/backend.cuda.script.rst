@@ -48,6 +48,11 @@ Functions
    :template: autosummary/callable.rst
 
    launch
+   default_stream
+   driver
+   runtime
+   driver_call
+   runtime_call
    mma_store
    mma_fill
    __shfl_sync

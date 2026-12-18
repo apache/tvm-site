@@ -48,7 +48,7 @@
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
-    <link rel="next" title="tvm_tirx.backend.cuda.script.mma_store" href="tvm_tirx.backend.cuda.script.mma_store.html" />
+    <link rel="next" title="tvm_tirx.backend.cuda.script.default_stream" href="tvm_tirx.backend.cuda.script.default_stream.html" />
     <link rel="prev" title="tvm_tirx.backend.cuda.script.PTXNamespace" href="tvm_tirx.backend.cuda.script.PTXNamespace.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -260,6 +260,11 @@
 <li class="toctree-l3"><a class="reference internal" href="tvm_tirx.backend.cuda.script.NVSHMEMPutMemSignalNBINamespace.html">tvm_tirx.backend.cuda.script.NVSHMEMPutMemSignalNBINamespace</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tvm_tirx.backend.cuda.script.PTXNamespace.html">tvm_tirx.backend.cuda.script.PTXNamespace</a></li>
 <li class="toctree-l3 current active"><a class="current reference internal" href="#">tvm_tirx.backend.cuda.script.launch</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tvm_tirx.backend.cuda.script.default_stream.html">tvm_tirx.backend.cuda.script.default_stream</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tvm_tirx.backend.cuda.script.driver.html">tvm_tirx.backend.cuda.script.driver</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tvm_tirx.backend.cuda.script.runtime.html">tvm_tirx.backend.cuda.script.runtime</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tvm_tirx.backend.cuda.script.driver_call.html">tvm_tirx.backend.cuda.script.driver_call</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tvm_tirx.backend.cuda.script.runtime_call.html">tvm_tirx.backend.cuda.script.runtime_call</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tvm_tirx.backend.cuda.script.mma_store.html">tvm_tirx.backend.cuda.script.mma_store</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tvm_tirx.backend.cuda.script.mma_fill.html">tvm_tirx.backend.cuda.script.mma_fill</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tvm_tirx.backend.cuda.script.__shfl_sync.html">tvm_tirx.backend.cuda.script.__shfl_sync</a></li>
@@ -511,16 +516,20 @@
 <h1>tvm_tirx.backend.cuda.script.launch<a class="headerlink" href="#tvm-tirx-backend-cuda-script-launch" title="Link to this heading">#</a></h1>
 <dl class="py function">
 <dt class="sig sig-object py" id="tvm_tirx.backend.cuda.script.launch">
-<span class="sig-prename descclassname"><span class="pre">tvm_tirx.backend.cuda.script.</span></span><span class="sig-name descname"><span class="pre">launch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">kernel</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tvm_tirx.backend.cuda.script.launch" title="Link to this definition">#</a></dt>
-<dd><p>Launch a named CUDA kernel from host TVMScript on the configured grid.</p>
-<p>Pass device pointers and scalars in kernel ABI order. Use
-<a class="reference internal" href="tvm_tirx.backend.cuda.bind_cubin.html#tvm_tirx.backend.cuda.bind_cubin" title="tvm_tirx.backend.cuda.bind_cubin"><code class="xref py py-func docutils literal notranslate"><span class="pre">tvm_tirx.backend.cuda.bind_cubin()</span></code></a> to supply a precompiled image.</p>
+<span class="sig-prename descclassname"><span class="pre">tvm_tirx.backend.cuda.script.</span></span><span class="sig-name descname"><span class="pre">launch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">kernel</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">block</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">args</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">stream</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dynamic_smem_bytes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tvm_tirx.backend.cuda.script.launch" title="Link to this definition">#</a></dt>
+<dd><p>Launch a named CUDA kernel from host TVMScript.</p>
+<p>Each of <code class="docutils literal notranslate"><span class="pre">grid</span></code> and <code class="docutils literal notranslate"><span class="pre">block</span></code> accepts an integer expression or a tuple of
+one to three expressions in x, y, z order. Missing dimensions default to 1.
+Pass a tuple or list in kernel ABI order. Compact global tensor variables
+with zero origin pass their data pointers. Scalar widths are preserved. For example,
+<code class="docutils literal notranslate"><span class="pre">T.cuda.launch(&quot;add_one&quot;,</span> <span class="pre">T.ceildiv(n,</span> <span class="pre">threads),</span> <span class="pre">threads,</span> <span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">n))</span></code>.</p>
+<p>Pass additional launch fields by keyword. Direct cubin launches support
+<code class="docutils literal notranslate"><span class="pre">stream</span></code> and <code class="docutils literal notranslate"><span class="pre">dynamic_smem_bytes</span></code>. Set <code class="docutils literal notranslate"><span class="pre">cuda.cubin</span></code> on
+the IRModule to raw bytes or a map from symbols to bytes. Use <code class="docutils literal notranslate"><span class="pre">&quot;symbol.kernel&quot;</span></code>
+to select an image. With one image the kernel name alone is sufficient.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>kernel</strong> (<em>str</em>)</p></li>
-<li><p><strong>config</strong> (<a class="reference internal" href="tvm_tirx.backend.cuda.launch.LaunchConfig.html#tvm_tirx.backend.cuda.launch.LaunchConfig" title="tvm_tirx.backend.cuda.launch._generated.LaunchConfig"><em>LaunchConfig</em></a>)</p></li>
-</ul>
+<dd class="field-odd"><p><strong>kernel</strong> (<em>str</em>)</p>
 </dd>
 </dl>
 </dd></dl>
@@ -548,11 +557,11 @@
       </div>
     </a>
     <a class="right-next"
-       href="tvm_tirx.backend.cuda.script.mma_store.html"
+       href="tvm_tirx.backend.cuda.script.default_stream.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">tvm_tirx.backend.cuda.script.mma_store</p>
+        <p class="prev-next-title">tvm_tirx.backend.cuda.script.default_stream</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

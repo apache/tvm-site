@@ -258,9 +258,7 @@
 <li class="toctree-l3"><a class="reference internal" href="backend.cuda.thread_scope.html">tvm_tirx.backend.cuda.thread_scope</a></li>
 <li class="toctree-l3"><a class="reference internal" href="backend.cuda.tile.html">tvm_tirx.backend.cuda.tile</a></li>
 <li class="toctree-l3"><a class="reference internal" href="generated/tvm_tirx.backend.cuda.BackendConfig.html">tvm_tirx.backend.cuda.BackendConfig</a></li>
-<li class="toctree-l3"><a class="reference internal" href="generated/tvm_tirx.backend.cuda.bind_cubin.html">tvm_tirx.backend.cuda.bind_cubin</a></li>
 <li class="toctree-l3"><a class="reference internal" href="generated/tvm_tirx.backend.cuda.build_cuda_host.html">tvm_tirx.backend.cuda.build_cuda_host</a></li>
-<li class="toctree-l3"><a class="reference internal" href="generated/tvm_tirx.backend.cuda.build_cuda_host_object.html">tvm_tirx.backend.cuda.build_cuda_host_object</a></li>
 <li class="toctree-l3"><a class="reference internal" href="generated/tvm_tirx.backend.cuda.export_cuda_host.html">tvm_tirx.backend.cuda.export_cuda_host</a></li>
 <li class="toctree-l3"><a class="reference internal" href="generated/tvm_tirx.backend.cuda.jit_cuda_host.html">tvm_tirx.backend.cuda.jit_cuda_host</a></li>
 <li class="toctree-l3"><a class="reference internal" href="generated/tvm_tirx.backend.cuda.register_backend.html">tvm_tirx.backend.cuda.register_backend</a></li>
@@ -439,7 +437,8 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#launch-a-kernel-from-a-precompiled-cubin">Launch a kernel from a precompiled cubin</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#standalone-c-and-llvm-host-objects">Standalone C and LLVM host objects</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#checked-cuda-calls">Checked CUDA calls</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#standalone-cuda-c-export">Standalone CUDA C++ export</a></li>
 </ul>
             </nav>
         </div>
@@ -491,14 +490,8 @@
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/tvm_tirx.backend.cuda.bind_cubin.html#tvm_tirx.backend.cuda.bind_cubin" title="tvm_tirx.backend.cuda.bind_cubin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bind_cubin</span></code></a>(mod, image, *, kernels)</p></td>
-<td><p>Attach one cubin to a host function or module before compilation.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/tvm_tirx.backend.cuda.build_cuda_host.html#tvm_tirx.backend.cuda.build_cuda_host" title="tvm_tirx.backend.cuda.build_cuda_host"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build_cuda_host</span></code></a>(mod, *[, cubin])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/tvm_tirx.backend.cuda.build_cuda_host.html#tvm_tirx.backend.cuda.build_cuda_host" title="tvm_tirx.backend.cuda.build_cuda_host"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build_cuda_host</span></code></a>(mod, *[, cubin])</p></td>
 <td><p>Build a standalone host shared library on Linux and return its cached path.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/tvm_tirx.backend.cuda.build_cuda_host_object.html#tvm_tirx.backend.cuda.build_cuda_host_object" title="tvm_tirx.backend.cuda.build_cuda_host_object"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build_cuda_host_object</span></code></a>(mod, *, cubin, target)</p></td>
-<td><p>Compile host TIRx for the native 64-bit Linux CPU and embed one raw cubin.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/tvm_tirx.backend.cuda.export_cuda_host.html#tvm_tirx.backend.cuda.export_cuda_host" title="tvm_tirx.backend.cuda.export_cuda_host"><code class="xref py py-obj docutils literal notranslate"><span class="pre">export_cuda_host</span></code></a>(mod, *[, cubin])</p></td>
 <td><p>Return C++ host source with embedded device binaries.</p></td>
@@ -523,54 +516,196 @@
 <h2>Launch a kernel from a precompiled cubin<a class="headerlink" href="#launch-a-kernel-from-a-precompiled-cubin" title="Link to this heading">#</a></h2>
 <p>A host function can launch a named entry from an existing cubin. For example,
 suppose <code class="docutils literal notranslate"><span class="pre">add_one.cubin</span></code> exports <code class="docutils literal notranslate"><span class="pre">add_one(const</span> <span class="pre">float*</span> <span class="pre">x,</span> <span class="pre">float*</span> <span class="pre">y,</span> <span class="pre">int</span> <span class="pre">n)</span></code>
-with C linkage. The wrapper can compute the grid from a tensor’s shape:</p>
+with C linkage. Attach its raw bytes to the IRModule and compile it with
+the usual <code class="docutils literal notranslate"><span class="pre">tvm_tirx.compile</span></code> entry point.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">tvm_tirx</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">tvm_tirx.backend.cuda</span><span class="w"> </span><span class="kn">import</span> <span class="n">bind_cubin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">tvm_tirx.script</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span> <span class="k">as</span> <span class="n">I</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">tvm_tirx.script</span><span class="w"> </span><span class="kn">import</span> <span class="n">tirx</span> <span class="k">as</span> <span class="n">T</span>
 
-<span class="n">n</span> <span class="o">=</span> <span class="n">T</span><span class="o">.</span><span class="n">dynamic</span><span class="p">(</span><span class="s2">"n"</span><span class="p">)</span>
+<span class="n">n</span> <span class="o">=</span> <span class="n">T</span><span class="o">.</span><span class="n">dynamic</span><span class="p">(</span><span class="s2">"n"</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"int32"</span><span class="p">)</span>
 
 <span class="nd">@T</span><span class="o">.</span><span class="n">function</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">wrapper</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">T</span><span class="o">.</span><span class="n">Tensor</span><span class="p">((</span><span class="n">n</span><span class="p">,),</span> <span class="n">T</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span> <span class="n">y</span><span class="p">:</span> <span class="n">T</span><span class="o">.</span><span class="n">Tensor</span><span class="p">((</span><span class="n">n</span><span class="p">,),</span> <span class="n">T</span><span class="o">.</span><span class="n">float32</span><span class="p">)):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">wrapper</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">T</span><span class="o">.</span><span class="n">Tensor</span><span class="p">((</span><span class="n">n</span><span class="p">,),</span> <span class="n">T</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span> <span class="n">y</span><span class="p">:</span> <span class="n">T</span><span class="o">.</span><span class="n">Tensor</span><span class="p">((</span><span class="n">n</span><span class="p">,),</span> <span class="n">T</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span> <span class="n">threads</span><span class="p">:</span> <span class="n">T</span><span class="o">.</span><span class="n">int32</span><span class="p">):</span>
     <span class="k">if</span> <span class="n">n</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="n">T</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">launch</span><span class="p">(</span>
-            <span class="s2">"add_one"</span><span class="p">,</span> <span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">y</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">T</span><span class="o">.</span><span class="n">Cast</span><span class="p">(</span><span class="s2">"int32"</span><span class="p">,</span> <span class="n">n</span><span class="p">)),</span>
-            <span class="n">T</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">LaunchConfig</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">T</span><span class="o">.</span><span class="n">ceildiv</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="mi">256</span><span class="p">),</span> <span class="n">block</span><span class="o">=</span><span class="mi">256</span><span class="p">),</span>
-        <span class="p">)</span>
+        <span class="n">T</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">launch</span><span class="p">(</span><span class="s2">"add_one"</span><span class="p">,</span> <span class="n">T</span><span class="o">.</span><span class="n">ceildiv</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">threads</span><span class="p">),</span> <span class="n">threads</span><span class="p">,</span> <span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">n</span><span class="p">))</span>
 
-<span class="n">program</span> <span class="o">=</span> <span class="n">bind_cubin</span><span class="p">(</span>
-    <span class="n">wrapper</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"add_one.cubin"</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">(),</span>
-    <span class="n">kernels</span><span class="o">=</span><span class="p">{</span><span class="s2">"add_one"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"handle"</span><span class="p">,</span> <span class="s2">"handle"</span><span class="p">,</span> <span class="s2">"int32"</span><span class="p">)},</span>
-<span class="p">)</span>
+<span class="n">image</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"add_one.cubin"</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span>
+<span class="n">program</span> <span class="o">=</span> <span class="n">tvm_tirx</span><span class="o">.</span><span class="n">IRModule</span><span class="o">.</span><span class="n">from_expr</span><span class="p">(</span><span class="n">wrapper</span><span class="p">)</span><span class="o">.</span><span class="n">with_attr</span><span class="p">(</span><span class="s2">"cuda.cubin"</span><span class="p">,</span> <span class="n">image</span><span class="p">)</span>
 <span class="n">target</span> <span class="o">=</span> <span class="n">tvm_tirx</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">Target</span><span class="p">(</span><span class="s2">"cuda"</span><span class="p">,</span> <span class="n">host</span><span class="o">=</span><span class="s2">"llvm"</span><span class="p">)</span>
-<span class="n">executable</span> <span class="o">=</span> <span class="n">tvm_tirx</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">program</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">)</span>
-<span class="c1"># Given CUDA tensors x and y:</span>
-<span class="n">executable</span><span class="p">[</span><span class="s2">"wrapper"</span><span class="p">](</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+<span class="n">ex</span> <span class="o">=</span> <span class="n">tvm_tirx</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">program</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">)</span>
+<span class="n">ex</span><span class="p">[</span><span class="s2">"wrapper"</span><span class="p">](</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="mi">256</span><span class="p">)</span>  <span class="c1"># Given CUDA tensors x and y.</span>
 </pre></div>
 </div>
-<p>The kernel declaration comes from the producer of the cubin. TIRx checks the
-host operands against that declaration and records the launch fields in the
-device module. Each launch of a given symbol must supply the same fields. Field
-values, including grid and block dimensions, can vary per call. The GPU must
-support the supplied image. The CUDA driver resolves the entry on first use.</p>
-<p>With an LLVM-enabled TIRx build and <code class="docutils literal notranslate"><span class="pre">apache-tvm-ffi-orcjit</span></code> installed, the
-host function JITs in-process. The imported CUDA module packs the declared
-arguments and launches on the current TVM-FFI stream. A program containing
-only host code and bound cubins can be compiled and run without invoking a
-CUDA device compiler. The standard <code class="docutils literal notranslate"><span class="pre">executable.export_library(path)</span></code> includes
-the device image for later loading with <code class="docutils literal notranslate"><span class="pre">tvm_tirx.runtime.load_module(path)</span></code>.</p>
-<p>To deploy a standalone library on Linux, compile the host function and give
-the CUDA host exporter the raw cubin. This route accepts a single image
-containing one or more kernels. The driver resolves names against that image.
-The caller must match the kernel ABI at every launch site. Each site supplies
-its own launch fields, so calls to one kernel can use different configurations.</p>
+<p><code class="docutils literal notranslate"><span class="pre">T.cuda.launch(kernel,</span> <span class="pre">grid,</span> <span class="pre">block,</span> <span class="pre">args)</span></code> accepts a scalar or a tuple
+of one to three integer expressions for each of <code class="docutils literal notranslate"><span class="pre">grid</span></code> and <code class="docutils literal notranslate"><span class="pre">block</span></code>.
+The axes are x, y, z and missing axes default to 1. Here the tensor length
+and the thread count are known only at execution time. They are ordinary
+IR operands. Supply a tuple or list in kernel ABI order. For a kernel
+without parameters, omit <code class="docutils literal notranslate"><span class="pre">args</span></code> or pass <code class="docutils literal notranslate"><span class="pre">()</span></code>.</p>
+<p>For a compact global tensor variable with a zero-origin layout, passing
+<code class="docutils literal notranslate"><span class="pre">x</span></code> is equivalent to passing <code class="docutils literal notranslate"><span class="pre">x.data</span></code>. Bind a tensor-valued expression
+to a variable before passing it. A region or a noncompact layout needs
+an explicit pointer and any strides expected by the kernel. Scalar arguments
+keep their types. Here <code class="docutils literal notranslate"><span class="pre">n</span></code> is declared as <code class="docutils literal notranslate"><span class="pre">int32</span></code> to match the kernel’s
+<code class="docutils literal notranslate"><span class="pre">int</span></code> parameter. The compiler does not infer a signature from the cubin.</p>
+<p>For a 2D kernel, pass tuples and supply optional fields by keyword.
+For example, if <code class="docutils literal notranslate"><span class="pre">tile</span></code> takes a pointer, width and height, a host function
+with a stream handle can launch it as follows.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">T</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">launch</span><span class="p">(</span>
+    <span class="s2">"tile"</span><span class="p">,</span> <span class="p">(</span><span class="n">T</span><span class="o">.</span><span class="n">ceildiv</span><span class="p">(</span><span class="n">width</span><span class="p">,</span> <span class="mi">16</span><span class="p">),</span> <span class="n">T</span><span class="o">.</span><span class="n">ceildiv</span><span class="p">(</span><span class="n">height</span><span class="p">,</span> <span class="mi">8</span><span class="p">)),</span> <span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="mi">8</span><span class="p">),</span>
+    <span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="n">height</span><span class="p">),</span> <span class="n">stream</span><span class="o">=</span><span class="n">stream</span><span class="p">,</span> <span class="n">dynamic_smem_bytes</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>For a module written in TVMScript, declare the same attribute once for
+all entry points. Both forms leave the input module reusable. The compiler
+consumes the attribute before lowering host builtins. The CUDA driver
+loads the image lazily on the first launch.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@I</span><span class="o">.</span><span class="n">ir_module</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Program</span><span class="p">:</span>
+    <span class="n">I</span><span class="o">.</span><span class="n">module_attrs</span><span class="p">({</span><span class="s2">"cuda.cubin"</span><span class="p">:</span> <span class="n">image</span><span class="p">})</span>
+
+    <span class="nd">@T</span><span class="o">.</span><span class="n">function</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">T</span><span class="o">.</span><span class="n">Tensor</span><span class="p">((</span><span class="n">n</span><span class="p">,),</span> <span class="n">T</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span> <span class="n">y</span><span class="p">:</span> <span class="n">T</span><span class="o">.</span><span class="n">Tensor</span><span class="p">((</span><span class="n">n</span><span class="p">,),</span> <span class="n">T</span><span class="o">.</span><span class="n">float32</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="n">n</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">T</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">launch</span><span class="p">(</span><span class="s2">"add_one"</span><span class="p">,</span> <span class="n">T</span><span class="o">.</span><span class="n">ceildiv</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="mi">256</span><span class="p">),</span> <span class="mi">256</span><span class="p">,</span> <span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">n</span><span class="p">))</span>
+
+<span class="n">ex</span> <span class="o">=</span> <span class="n">tvm_tirx</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">Program</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
+<span class="n">ex</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">Program.script(show_meta=True)</span></code> to include the bytes in a round trip.
+The default printer omits the binary payload. A module with a precompiled
+image cannot also contain generated device kernels or external module
+imports. Ordinary host/device programs without this attribute continue
+to compile their device regions as usual.</p>
+<p>To use multiple cubins, give each image a local symbol in <code class="docutils literal notranslate"><span class="pre">cuda.cubin</span></code>.
+For example, suppose two independently compiled images both export
+<code class="docutils literal notranslate"><span class="pre">run(int*</span> <span class="pre">x)</span></code>. One adds one to each element and the other doubles it.
+The following host function computes <code class="docutils literal notranslate"><span class="pre">(x</span> <span class="pre">+</span> <span class="pre">1)</span> <span class="pre">*</span> <span class="pre">2</span></code> in place.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">images</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"inc"</span><span class="p">:</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"inc.cubin"</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">(),</span> <span class="s2">"scale"</span><span class="p">:</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"scale.cubin"</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()}</span>
+
+<span class="nd">@I</span><span class="o">.</span><span class="n">ir_module</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Pipeline</span><span class="p">:</span>
+    <span class="n">I</span><span class="o">.</span><span class="n">module_attrs</span><span class="p">({</span><span class="s2">"cuda.cubin"</span><span class="p">:</span> <span class="n">images</span><span class="p">})</span>
+
+    <span class="nd">@T</span><span class="o">.</span><span class="n">function</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">T</span><span class="o">.</span><span class="n">Tensor</span><span class="p">((</span><span class="mi">32</span><span class="p">,),</span> <span class="n">T</span><span class="o">.</span><span class="n">int32</span><span class="p">)):</span>
+        <span class="n">T</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">launch</span><span class="p">(</span><span class="s2">"inc.run"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="p">(</span><span class="n">x</span><span class="p">,))</span>
+        <span class="n">T</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">launch</span><span class="p">(</span><span class="s2">"scale.run"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="p">(</span><span class="n">x</span><span class="p">,))</span>
+
+<span class="n">ex</span> <span class="o">=</span> <span class="n">tvm_tirx</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">Pipeline</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Both components of <code class="docutils literal notranslate"><span class="pre">&quot;inc.run&quot;</span></code> are ASCII C identifiers. Lowering resolves
+<code class="docutils literal notranslate"><span class="pre">inc</span></code> at compile time and looks up <code class="docutils literal notranslate"><span class="pre">run</span></code> in that library at execution time.
+With one image you can omit the prefix. With multiple images every launch
+must specify one, even when the kernel names differ. A qualified launch
+requires a matching entry in <code class="docutils literal notranslate"><span class="pre">cuda.cubin</span></code> at compile time. CUDA checks
+the actual kernel name on first use.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">cuda.cubin</span></code> attribute selects direct launch lowering. Without an
+image, unqualified calls using <code class="docutils literal notranslate"><span class="pre">T.cuda.LaunchConfig</span></code> still follow the
+ordinary packed-call path. A launch configuration alone does not select
+a precompiled image.</p>
+<p>On native 64-bit Linux, use a host-only wrapper. Pass temporary device
+storage as a preallocated tensor argument. <code class="docutils literal notranslate"><span class="pre">T.alloc_tensor</span></code> requires
+TIRx runtime workspace callbacks and is rejected for standalone wrappers.
+A launch without tensor arguments uses the current CUDA context. If the
+calling thread has no context, the wrapper initializes one on the current
+device. The GPU must support each image that executes.</p>
+<p>The wrapper supports device pointers, signed and unsigned 8-, 16-, 32- and
+64-bit integers, FP16, BF16, FP32 and FP64. Grid and block dimensions must
+be positive. A block can contain at most 1024 threads, including when its
+dimensions are computed at run time.</p>
+<ul class="simple">
+<li><p>Omit <code class="docutils literal notranslate"><span class="pre">stream</span></code> to use the current TVM-FFI stream for the device.</p></li>
+<li><p>Pass <code class="docutils literal notranslate"><span class="pre">stream=T.cuda.default_stream()</span></code> to select CUDA’s null stream.</p></li>
+<li><p>Pass a stream handle to enqueue work on that stream.</p></li>
+</ul>
+<p>When static and dynamic shared memory together exceed the default limit,
+the wrapper checks the device’s opt-in limit and configures the function
+before launching it.</p>
+<p>Both <code class="docutils literal notranslate"><span class="pre">host=&quot;llvm&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">host=&quot;c&quot;</span></code> use the same lowering. At each
+<code class="docutils literal notranslate"><span class="pre">T.cuda.launch</span></code> site, the C++ pass checks the block dimensions before
+evaluating grid and argument expressions such as <code class="docutils literal notranslate"><span class="pre">T.ceildiv(n,</span> <span class="pre">threads)</span></code>.
+It packs arguments into a CUDA <code class="docutils literal notranslate"><span class="pre">void**</span></code> array and instantiates a
+TVMScript function with fresh local variables. The template resolves the
+kernel in the current context, selects the stream, configures shared memory,
+fills in <code class="docutils literal notranslate"><span class="pre">CUlaunchConfig</span></code> and calls <code class="docutils literal notranslate"><span class="pre">cuLaunchKernelEx</span></code>. The pass expands
+the template’s checked CUDA calls just like those in user code.</p>
+<p>The compiler caches the TVMScript launch, load and unload templates.
+The C++ pass binds the selected library’s handle key and kernel name
+at each launch site. It binds the bytes once per referenced image in
+that image’s loader, so the templates never retain the supplied cubins.</p>
+<p>Both backends emit each referenced image once as read-only bytes in the
+host object. All entry points share one lazily initialized CUDA library
+per image symbol. Unused images are omitted. Each failed initialization
+can be retried independently.
+Module destructors release the initialized libraries on unload.
+Keep the module alive until all work launched from it has finished.</p>
+<p>Both paths use a native compiler driver for the final relocatable link.
+The C path also needs the CUDA headers to compile the wrapper. The LLVM
+path emits the host object directly.</p>
+<p>The returned <code class="docutils literal notranslate"><span class="pre">Executable</span></code> holds a relocatable object. Accessing a function
+links and loads a shared library on demand. <code class="docutils literal notranslate"><span class="pre">export_library</span></code> uses the same
+linker defaults for TVM-FFI, the CUDA driver and cudart. Set <code class="docutils literal notranslate"><span class="pre">CUDA_PATH</span></code>
+to the toolkit root if nvcc is unavailable. Deployment requires no TIRx
+runtime. To save either artifact, use the usual export methods.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ex</span><span class="o">.</span><span class="n">export_library</span><span class="p">(</span><span class="s2">"wrapper.so"</span><span class="p">)</span>
+<span class="n">ex</span><span class="o">.</span><span class="n">mod</span><span class="o">.</span><span class="n">write_to_file</span><span class="p">(</span><span class="s2">"wrapper.o"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Use the exported object for native linking or load its bytes with TVM-FFI
+ORC when the CUDA libraries are already visible to the process.</p>
+</section>
+<section id="checked-cuda-calls">
+<h2>Checked CUDA calls<a class="headerlink" href="#checked-cuda-calls" title="Link to this heading">#</a></h2>
+<p>In a standalone host function, use <code class="docutils literal notranslate"><span class="pre">T.cuda.driver</span></code> for CUDA Driver APIs
+returning <code class="docutils literal notranslate"><span class="pre">CUresult</span></code> and <code class="docutils literal notranslate"><span class="pre">T.cuda.runtime</span></code> for CUDA Runtime APIs returning
+<code class="docutils literal notranslate"><span class="pre">cudaError_t</span></code>. Both builders emit a checked statement. If the first
+argument is an output pointer to a 32-bit integer or an opaque handle,
+use <code class="docutils literal notranslate"><span class="pre">out=&quot;int32&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">out=&quot;handle&quot;</span></code> and supply the remaining arguments.
+The builder allocates a host stack slot and returns a read of that slot.
+For a query without a kernel launch, omit <code class="docutils literal notranslate"><span class="pre">cuda.cubin</span></code>. The resulting
+object needs no library loader or destructor. Checked calls still require
+a CUDA target with a C or LLVM host. Compiling for a CPU-only target
+raises an error so that a CUDA status cannot be silently discarded.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@T</span><span class="o">.</span><span class="n">function</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">device_count</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">T</span><span class="o">.</span><span class="n">int32</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">T</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">runtime</span><span class="p">(</span><span class="s2">"cudaGetDeviceCount"</span><span class="p">,</span> <span class="n">out</span><span class="o">=</span><span class="s2">"int32"</span><span class="p">)</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="n">tvm_tirx</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">device_count</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
+<span class="n">count</span> <span class="o">=</span> <span class="n">query</span><span class="p">[</span><span class="s2">"device_count"</span><span class="p">]()</span>
+</pre></div>
+</div>
+<p>Checked calls also compose with launches. For example, a host function
+can select a device by ordinal before launching a kernel without arguments.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@T</span><span class="o">.</span><span class="n">function</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">run_on</span><span class="p">(</span><span class="n">ordinal</span><span class="p">:</span> <span class="n">T</span><span class="o">.</span><span class="n">int32</span><span class="p">):</span>
+    <span class="n">T</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">driver</span><span class="p">(</span><span class="s2">"cuInit"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">device</span> <span class="o">=</span> <span class="n">T</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">driver</span><span class="p">(</span><span class="s2">"cuDeviceGet"</span><span class="p">,</span> <span class="n">ordinal</span><span class="p">,</span> <span class="n">out</span><span class="o">=</span><span class="s2">"int32"</span><span class="p">)</span>
+    <span class="n">T</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">runtime</span><span class="p">(</span><span class="s2">"cudaSetDevice"</span><span class="p">,</span> <span class="n">device</span><span class="p">)</span>
+    <span class="n">T</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">launch</span><span class="p">(</span><span class="s2">"ping"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>For other signatures, pass every argument explicitly, including any output
+pointers. The lower-level forms <code class="docutils literal notranslate"><span class="pre">T.evaluate(T.cuda.driver_call(...))</span></code>
+and <code class="docutils literal notranslate"><span class="pre">T.evaluate(T.cuda.runtime_call(...))</span></code> remain available.</p>
+<p><code class="docutils literal notranslate"><span class="pre">LowerCUDAHostLaunch</span></code> expands each checked statement into one
+external C call and a branch on its status. Failure raises a TVM-FFI error
+with the API name and CUDA error string. For functions returning data or
+calls whose status the wrapper handles itself, use <code class="docutils literal notranslate"><span class="pre">T.call_extern</span></code>.</p>
+</section>
+<section id="standalone-cuda-c-export">
+<h2>Standalone CUDA C++ export<a class="headerlink" href="#standalone-cuda-c-export" title="Link to this heading">#</a></h2>
+<p>The CUDA-specific C++ exporter can also build a shared library on Linux.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">tvm_tirx.backend.cuda</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_cuda_host</span>
 
 <span class="n">target</span> <span class="o">=</span> <span class="n">tvm_tirx</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">Target</span><span class="p">(</span><span class="s2">"cuda"</span><span class="p">,</span> <span class="n">host</span><span class="o">=</span><span class="s2">"cuda_host"</span><span class="p">)</span>
 <span class="n">host</span> <span class="o">=</span> <span class="n">tvm_tirx</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">wrapper</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">)</span><span class="o">.</span><span class="n">mod</span>
-<span class="n">library_path</span> <span class="o">=</span> <span class="n">build_cuda_host</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="n">cubin</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="s2">"add_one.cubin"</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">())</span>
+<span class="n">library_path</span> <span class="o">=</span> <span class="n">build_cuda_host</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="n">cubin</span><span class="o">=</span><span class="n">image</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>Copy the shared library to the deployment machine as <code class="docutils literal notranslate"><span class="pre">wrapper.so</span></code> and load it
@@ -578,7 +713,7 @@ with TVM-FFI:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">tvm_ffi</span>
 
 <span class="n">module</span> <span class="o">=</span> <span class="n">tvm_ffi</span><span class="o">.</span><span class="n">load_module</span><span class="p">(</span><span class="s2">"./wrapper.so"</span><span class="p">)</span>
-<span class="n">module</span><span class="p">[</span><span class="s2">"wrapper"</span><span class="p">](</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+<span class="n">module</span><span class="p">[</span><span class="s2">"wrapper"</span><span class="p">](</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="mi">256</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>The generated wrapper embeds the cubin, packs arguments and calls
@@ -589,25 +724,6 @@ launch parameters without a TIRx CUDA module or a separate metadata file.</p>
 <p>For in-process use, <code class="docutils literal notranslate"><span class="pre">jit_cuda_host(host,</span> <span class="pre">cubin=image)</span></code> also loads the
 compiled library. For programs that already carry device imports, omit
 <code class="docutils literal notranslate"><span class="pre">cubin</span></code> to embed the imported images instead.</p>
-</section>
-<section id="standalone-c-and-llvm-host-objects">
-<h2>Standalone C and LLVM host objects<a class="headerlink" href="#standalone-c-and-llvm-host-objects" title="Link to this heading">#</a></h2>
-<p>For a host-only wrapper and one raw cubin, choose either standard host backend.
-Both consume the same lowering of the launch to C ABI calls, including
-<code class="docutils literal notranslate"><span class="pre">cuLaunchKernelEx</span></code>. Set <code class="docutils literal notranslate"><span class="pre">host=&quot;c&quot;</span></code> for the system C compiler or
-<code class="docutils literal notranslate"><span class="pre">host=&quot;llvm&quot;</span></code> for LLVM object emission.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">tvm_tirx.backend.cuda</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_cuda_host_object</span>
-
-<span class="n">target</span> <span class="o">=</span> <span class="n">tvm_tirx</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">Target</span><span class="p">(</span><span class="s2">"cuda"</span><span class="p">,</span> <span class="n">host</span><span class="o">=</span><span class="s2">"c"</span><span class="p">)</span>
-<span class="n">obj</span> <span class="o">=</span> <span class="n">build_cuda_host_object</span><span class="p">(</span><span class="n">wrapper</span><span class="p">,</span> <span class="n">cubin</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="s2">"add_one.cubin"</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">(),</span> <span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">)</span>
-<span class="n">Path</span><span class="p">(</span><span class="s2">"wrapper.o"</span><span class="p">)</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span>
-</pre></div>
-</div>
-<p>The relocatable object embeds the cubin and can be linked into a shared library
-with TVM-FFI, the CUDA driver, cudart and the system C++ runtime. TVM-FFI ORC
-can also load the object bytes when the CUDA libraries are visible to the process.
-The direct object build supports native 64-bit Linux, pointer and scalar kernel
-arguments, and per-call grid, block, stream and dynamic shared memory.</p>
 </section>
 </section>
 
@@ -662,7 +778,8 @@ arguments, and per-call grid, block, stream and dynamic shared memory.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#launch-a-kernel-from-a-precompiled-cubin">Launch a kernel from a precompiled cubin</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#standalone-c-and-llvm-host-objects">Standalone C and LLVM host objects</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#checked-cuda-calls">Checked CUDA calls</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#standalone-cuda-c-export">Standalone CUDA C++ export</a></li>
 </ul>
   </nav></div>
 
