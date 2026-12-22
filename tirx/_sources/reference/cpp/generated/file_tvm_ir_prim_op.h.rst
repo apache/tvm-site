@@ -79,6 +79,8 @@ Functions
 ---------
 
 
+- :ref:`exhale_function_namespacetvm_1aa485f9862909e2a14b52da123de85f9f`
+
 - :ref:`exhale_function_namespacetvm_1a142e99809b29c10ce20fae8054f614b1`
 
 - :ref:`exhale_function_namespacetvm_1aaf4a06a5b8c9cb5a0aaa6bbb1998fe18`
@@ -88,8 +90,6 @@ Functions
 - :ref:`exhale_function_namespacetvm_1ac530af613755669ca3e2d4f36999ed83`
 
 - :ref:`exhale_function_namespacetvm_1aa6038f945a8d7f9721fec5d8c7ae92c4`
-
-- :ref:`exhale_function_namespacetvm_1aa485f9862909e2a14b52da123de85f9f`
 
 - :ref:`exhale_function_namespacetvm_1a149849cabbaead13c740e7d7d17950ca`
 
