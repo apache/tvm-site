@@ -436,7 +436,11 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#namespaces">Namespaces</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#launch-a-kernel-from-a-precompiled-cubin">Launch a kernel from a precompiled cubin</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#launch-a-kernel-from-a-precompiled-cubin">Launch a kernel from a precompiled cubin</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mix-precompiled-and-generated-kernels">Mix precompiled and generated kernels</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#select-multiple-precompiled-images">Select multiple precompiled images</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#checked-cuda-calls">Checked CUDA calls</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#standalone-cuda-c-export">Standalone CUDA C++ export</a></li>
 </ul>
@@ -577,10 +581,43 @@ loads the image lazily on the first launch.</p>
 </pre></div>
 </div>
 <p>Use <code class="docutils literal notranslate"><span class="pre">Program.script(show_meta=True)</span></code> to include the bytes in a round trip.
-The default printer omits the binary payload. A module with a precompiled
-image cannot also contain generated device kernels or external module
-imports. Ordinary host/device programs without this attribute continue
-to compile their device regions as usual.</p>
+The default printer omits the binary payload.</p>
+<section id="mix-precompiled-and-generated-kernels">
+<h3>Mix precompiled and generated kernels<a class="headerlink" href="#mix-precompiled-and-generated-kernels" title="Link to this heading">#</a></h3>
+<p>A single host function can launch a precompiled entry and then run a
+TIRx device region. The example computes <code class="docutils literal notranslate"><span class="pre">y</span> <span class="pre">=</span> <span class="pre">(x</span> <span class="pre">+</span> <span class="pre">1)</span> <span class="pre">*</span> <span class="pre">2</span></code> for a positive
+length <code class="docutils literal notranslate"><span class="pre">n</span></code>, using the same <code class="docutils literal notranslate"><span class="pre">add_one</span></code> image as above.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@T</span><span class="o">.</span><span class="n">function</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">pipeline</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">T</span><span class="o">.</span><span class="n">Tensor</span><span class="p">((</span><span class="n">n</span><span class="p">,),</span> <span class="n">T</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span> <span class="n">y</span><span class="p">:</span> <span class="n">T</span><span class="o">.</span><span class="n">Tensor</span><span class="p">((</span><span class="n">n</span><span class="p">,),</span> <span class="n">T</span><span class="o">.</span><span class="n">float32</span><span class="p">)):</span>
+    <span class="n">T</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">launch</span><span class="p">(</span><span class="s2">"add_one"</span><span class="p">,</span> <span class="n">T</span><span class="o">.</span><span class="n">ceildiv</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="mi">64</span><span class="p">),</span> <span class="mi">64</span><span class="p">,</span> <span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">n</span><span class="p">))</span>
+    <span class="k">with</span> <span class="n">T</span><span class="o">.</span><span class="n">device_entry</span><span class="p">(</span><span class="n">launch</span><span class="o">=</span><span class="n">T</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">LaunchConfig</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">T</span><span class="o">.</span><span class="n">ceildiv</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="mi">32</span><span class="p">),</span> <span class="n">block</span><span class="o">=</span><span class="mi">32</span><span class="p">)):</span>
+        <span class="n">i</span> <span class="o">=</span> <span class="n">T</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">block_idx</span><span class="p">(</span><span class="s2">"x"</span><span class="p">)</span> <span class="o">*</span> <span class="mi">32</span> <span class="o">+</span> <span class="n">T</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">thread_idx</span><span class="p">(</span><span class="s2">"x"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">n</span><span class="p">:</span>
+            <span class="n">y</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">y</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">T</span><span class="o">.</span><span class="n">float32</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+
+<span class="n">program</span> <span class="o">=</span> <span class="n">tvm_tirx</span><span class="o">.</span><span class="n">IRModule</span><span class="o">.</span><span class="n">from_expr</span><span class="p">(</span><span class="n">pipeline</span><span class="p">)</span><span class="o">.</span><span class="n">with_attr</span><span class="p">(</span><span class="s2">"cuda.cubin"</span><span class="p">,</span> <span class="n">image</span><span class="p">)</span>
+<span class="n">ex</span> <span class="o">=</span> <span class="n">tvm_tirx</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">program</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
+<span class="n">ex</span><span class="p">[</span><span class="s2">"pipeline"</span><span class="p">](</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The compiler groups generated kernels by target and backend configuration.
+Each group is compiled once and embedded alongside the referenced user
+images. Both <code class="docutils literal notranslate"><span class="pre">T.device_entry</span></code> and <code class="docutils literal notranslate"><span class="pre">T.launch_thread</span></code> use the same launch
+lowering as the precompiled entry. The compiler resolves user image names
+before it splits out device functions. A device function and a precompiled
+entry can share a name. For example, <code class="docutils literal notranslate"><span class="pre">T.cuda.launch(&quot;run&quot;,</span> <span class="pre">...)</span></code> selects
+the sole user image even if the module also calls its own <code class="docutils literal notranslate"><span class="pre">run</span></code> function.</p>
+<p>Device compilation honors <code class="docutils literal notranslate"><span class="pre">min_blocks_per_sm</span></code>, <code class="docutils literal notranslate"><span class="pre">max_blocks_per_cluster</span></code>
+and <code class="docutils literal notranslate"><span class="pre">max_registers_per_thread</span></code> on generated kernels. Standalone launch
+lowering still rejects <code class="docutils literal notranslate"><span class="pre">required_block_size</span></code> and advanced launch attributes.</p>
+<p>The two launches above use the same current stream. For an explicit stream,
+pass the same handle to <code class="docutils literal notranslate"><span class="pre">T.cuda.launch</span></code> and <code class="docutils literal notranslate"><span class="pre">T.cuda.LaunchConfig</span></code> to
+preserve ordering. Export with <code class="docutils literal notranslate"><span class="pre">ex.export_library(&quot;pipeline.so&quot;)</span></code>.
+The library contains the generated and precompiled code. No device compiler
+is needed when loading it.</p>
+</section>
+<section id="select-multiple-precompiled-images">
+<h3>Select multiple precompiled images<a class="headerlink" href="#select-multiple-precompiled-images" title="Link to this heading">#</a></h3>
 <p>To use multiple cubins, give each image a local symbol in <code class="docutils literal notranslate"><span class="pre">cuda.cubin</span></code>.
 For example, suppose two independently compiled images both export
 <code class="docutils literal notranslate"><span class="pre">run(int*</span> <span class="pre">x)</span></code>. One adds one to each element and the other doubles it.
@@ -609,16 +646,19 @@ the actual kernel name on first use.</p>
 image, unqualified calls using <code class="docutils literal notranslate"><span class="pre">T.cuda.LaunchConfig</span></code> still follow the
 ordinary packed-call path. A launch configuration alone does not select
 a precompiled image.</p>
-<p>On native 64-bit Linux, use a host-only wrapper. Pass temporary device
-storage as a preallocated tensor argument. <code class="docutils literal notranslate"><span class="pre">T.alloc_tensor</span></code> requires
-TIRx runtime workspace callbacks and is rejected for standalone wrappers.
+<p>Standalone wrappers target native 64-bit Linux and cannot import external
+runtime modules. Pass temporary device storage between launches as a
+preallocated tensor argument. Host-side <code class="docutils literal notranslate"><span class="pre">T.alloc_tensor</span></code> requires TIRx
+runtime workspace callbacks. Device-side shared memory remains available.
 A launch without tensor arguments uses the current CUDA context. If the
 calling thread has no context, the wrapper initializes one on the current
 device. The GPU must support each image that executes.</p>
 <p>The wrapper supports device pointers, signed and unsigned 8-, 16-, 32- and
-64-bit integers, FP16, BF16, FP32 and FP64. Grid and block dimensions must
-be positive. A block can contain at most 1024 threads, including when its
-dimensions are computed at run time.</p>
+64-bit integers, FP16, BF16, FP32 and FP64. Grid and block dimensions in
+<code class="docutils literal notranslate"><span class="pre">T.cuda.launch</span></code> and <code class="docutils literal notranslate"><span class="pre">T.cuda.LaunchConfig</span></code> must be positive. Legacy
+<code class="docutils literal notranslate"><span class="pre">T.launch_thread</span></code> extents of zero default to one, as in the CUDA runtime.
+A block extent used as a divisor must be positive before evaluating the
+dependent expression. A block can contain at most 1024 threads.</p>
 <ul class="simple">
 <li><p>Omit <code class="docutils literal notranslate"><span class="pre">stream</span></code> to use the current TVM-FFI stream for the device.</p></li>
 <li><p>Pass <code class="docutils literal notranslate"><span class="pre">stream=T.cuda.default_stream()</span></code> to select CUDA’s null stream.</p></li>
@@ -659,6 +699,7 @@ runtime. To save either artifact, use the usual export methods.</p>
 </div>
 <p>Use the exported object for native linking or load its bytes with TVM-FFI
 ORC when the CUDA libraries are already visible to the process.</p>
+</section>
 </section>
 <section id="checked-cuda-calls">
 <h2>Checked CUDA calls<a class="headerlink" href="#checked-cuda-calls" title="Link to this heading">#</a></h2>
@@ -777,7 +818,11 @@ compiled library. For programs that already carry device imports, omit
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#namespaces">Namespaces</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#launch-a-kernel-from-a-precompiled-cubin">Launch a kernel from a precompiled cubin</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#launch-a-kernel-from-a-precompiled-cubin">Launch a kernel from a precompiled cubin</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mix-precompiled-and-generated-kernels">Mix precompiled and generated kernels</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#select-multiple-precompiled-images">Select multiple precompiled images</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#checked-cuda-calls">Checked CUDA calls</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#standalone-cuda-c-export">Standalone CUDA C++ export</a></li>
 </ul>

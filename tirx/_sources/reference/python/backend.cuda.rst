@@ -153,10 +153,49 @@ loads the image lazily on the first launch.
    ex(x, y)
 
 Use ``Program.script(show_meta=True)`` to include the bytes in a round trip.
-The default printer omits the binary payload. A module with a precompiled
-image cannot also contain generated device kernels or external module
-imports. Ordinary host/device programs without this attribute continue
-to compile their device regions as usual.
+The default printer omits the binary payload.
+
+Mix precompiled and generated kernels
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A single host function can launch a precompiled entry and then run a
+TIRx device region. The example computes ``y = (x + 1) * 2`` for a positive
+length ``n``, using the same ``add_one`` image as above.
+
+.. code-block:: python
+
+   @T.function
+   def pipeline(x: T.Tensor((n,), T.float32), y: T.Tensor((n,), T.float32)):
+       T.cuda.launch("add_one", T.ceildiv(n, 64), 64, (x, y, n))
+       with T.device_entry(launch=T.cuda.LaunchConfig(grid=T.ceildiv(n, 32), block=32)):
+           i = T.cuda.block_idx("x") * 32 + T.cuda.thread_idx("x")
+           if i < n:
+               y[i] = y[i] * T.float32(2)
+
+   program = tvm_tirx.IRModule.from_expr(pipeline).with_attr("cuda.cubin", image)
+   ex = tvm_tirx.compile(program, target="cuda")
+   ex["pipeline"](x, y)
+
+The compiler groups generated kernels by target and backend configuration.
+Each group is compiled once and embedded alongside the referenced user
+images. Both ``T.device_entry`` and ``T.launch_thread`` use the same launch
+lowering as the precompiled entry. The compiler resolves user image names
+before it splits out device functions. A device function and a precompiled
+entry can share a name. For example, ``T.cuda.launch("run", ...)`` selects
+the sole user image even if the module also calls its own ``run`` function.
+
+Device compilation honors ``min_blocks_per_sm``, ``max_blocks_per_cluster``
+and ``max_registers_per_thread`` on generated kernels. Standalone launch
+lowering still rejects ``required_block_size`` and advanced launch attributes.
+
+The two launches above use the same current stream. For an explicit stream,
+pass the same handle to ``T.cuda.launch`` and ``T.cuda.LaunchConfig`` to
+preserve ordering. Export with ``ex.export_library("pipeline.so")``.
+The library contains the generated and precompiled code. No device compiler
+is needed when loading it.
+
+Select multiple precompiled images
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 To use multiple cubins, give each image a local symbol in ``cuda.cubin``.
 For example, suppose two independently compiled images both export
@@ -190,17 +229,20 @@ image, unqualified calls using ``T.cuda.LaunchConfig`` still follow the
 ordinary packed-call path. A launch configuration alone does not select
 a precompiled image.
 
-On native 64-bit Linux, use a host-only wrapper. Pass temporary device
-storage as a preallocated tensor argument. ``T.alloc_tensor`` requires
-TIRx runtime workspace callbacks and is rejected for standalone wrappers.
+Standalone wrappers target native 64-bit Linux and cannot import external
+runtime modules. Pass temporary device storage between launches as a
+preallocated tensor argument. Host-side ``T.alloc_tensor`` requires TIRx
+runtime workspace callbacks. Device-side shared memory remains available.
 A launch without tensor arguments uses the current CUDA context. If the
 calling thread has no context, the wrapper initializes one on the current
 device. The GPU must support each image that executes.
 
 The wrapper supports device pointers, signed and unsigned 8-, 16-, 32- and
-64-bit integers, FP16, BF16, FP32 and FP64. Grid and block dimensions must
-be positive. A block can contain at most 1024 threads, including when its
-dimensions are computed at run time.
+64-bit integers, FP16, BF16, FP32 and FP64. Grid and block dimensions in
+``T.cuda.launch`` and ``T.cuda.LaunchConfig`` must be positive. Legacy
+``T.launch_thread`` extents of zero default to one, as in the CUDA runtime.
+A block extent used as a divisor must be positive before evaluating the
+dependent expression. A block can contain at most 1024 threads.
 
 * Omit ``stream`` to use the current TVM-FFI stream for the device.
 * Pass ``stream=T.cuda.default_stream()`` to select CUDA's null stream.
