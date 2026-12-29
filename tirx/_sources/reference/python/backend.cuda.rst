@@ -122,6 +122,23 @@ an explicit pointer and any strides expected by the kernel. Scalar arguments
 keep their types. Here ``n`` is declared as ``int32`` to match the kernel's
 ``int`` parameter. The compiler does not infer a signature from the cubin.
 
+Use an optional reference to check the expected signature when constructing
+the launch. Specify device pointers as ``"handle"`` and scalar types by their
+exact ABI names. A compact tensor is converted to its pointer before the
+check. The compiler reports the full name and the one-based argument index
+for a type mismatch. The declaration is the caller's contract with the
+binary. It cannot prove that the binary matches the declaration.
+
+.. code-block:: python
+
+   add = T.cuda.kernel("add_one", args=("handle", "handle", "int32"))
+
+   @T.function
+   def checked_add(x: T.Tensor((32,), T.float32), y: T.Tensor((32,), T.float32)):
+       T.cuda.launch(add, 1, 32, (x, y, 32))
+
+Both this reference and the string form lower to the same named kernel IR.
+
 For a 2D kernel, pass tuples and supply optional fields by keyword.
 For example, if ``tile`` takes a pointer, width and height, a host function
 with a stream handle can launch it as follows.
@@ -194,6 +211,32 @@ preserve ordering. Export with ``ex.export_library("pipeline.so")``.
 The library contains the generated and precompiled code. No device compiler
 is needed when loading it.
 
+Streams and events
+~~~~~~~~~~~~~~~~~~
+
+A stream scope supplies a missing stream operand when a launch is built.
+This works for both ``T.cuda.launch`` and ``T.device_entry`` with a CUDA
+launch configuration. An explicit stream, including
+``T.cuda.default_stream()``, wins. Nested scopes restore the outer stream.
+These scopes do not change the process or thread's active stream.
+
+.. code-block:: python
+
+   @T.function
+   def staged(x: T.Tensor((32,), T.float32), a: T.handle, b: T.handle, ready: T.handle):
+       with T.cuda.stream(a):
+           T.cuda.launch("add_one", 1, 32, (x, x, 32))
+           T.cuda.record_event(ready)
+       with T.cuda.stream(b):
+           T.cuda.wait_event(ready)
+           with T.device_entry(launch=T.cuda.LaunchConfig(grid=1, block=32)):
+               i = T.cuda.thread_idx("x")
+               x[i] = x[i] * T.float32(2)
+
+The caller owns both stream handles and the event. The wait enqueues a
+dependency on stream ``b``. Pass ``stream=`` to either event operation when
+outside a stream scope. Event operations use checked CUDA Driver calls.
+
 Select multiple precompiled images
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -224,16 +267,49 @@ must specify one, even when the kernel names differ. A qualified launch
 requires a matching entry in ``cuda.cubin`` at compile time. CUDA checks
 the actual kernel name on first use.
 
-The ``cuda.cubin`` attribute selects direct launch lowering. Without an
-image, unqualified calls using ``T.cuda.LaunchConfig`` still follow the
-ordinary packed-call path. A launch configuration alone does not select
-a precompiled image.
+Standalone generated kernels and temporary storage
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Set ``cuda.standalone`` to ``True`` on an IRModule to embed the generated
+kernels in a native host object. No precompiled image is needed. The same
+option is available through ``I.module_attrs``. With no opt-in, cubin or
+checked CUDA calls, generated kernels use the usual runtime imports.
+A false flag does not disable the standalone path selected by
+``cuda.cubin`` or checked calls. A launch configuration alone cannot
+select a precompiled entry.
+
+.. code-block:: python
+
+   @T.function
+   def pipeline(x: T.Tensor((32,), T.float32)):
+       tmp = T.alloc_tensor(ty_args=[T.Tensor((32,), T.float32)])
+       with T.device_entry(launch=T.cuda.LaunchConfig(grid=1, block=32)):
+           i = T.cuda.thread_idx("x")
+           tmp[i] = x[i] + T.float32(1)
+       with T.device_entry(launch=T.cuda.LaunchConfig(grid=1, block=32)):
+           j = T.cuda.thread_idx("x")
+           x[j] = tmp[j] * T.float32(2)
+
+   mod = tvm_tirx.IRModule.from_expr(pipeline).with_attr("cuda.standalone", True)
+   ex = tvm_tirx.compile(mod, target="cuda")
+   ex.export_library("pipeline.so")
+
+The local GPU tensor in this example lives across two launches. Each
+host allocation uses ``cudaMallocAsync`` and queues ``cudaFreeAsync``
+on its stream when the entry exits, including early returns and errors.
+The device must support stream-ordered allocation. Keep the device,
+context and current stream stable for the duration of the call.
+
+Use compact global tensors with positive extents and byte-sized or wider
+scalar elements. Allocate outside loops and pass the tensor or its data
+pointer directly to kernels. All uses of each temporary must select the
+same stream. Either omit the stream consistently or use a single handle
+bound before allocation. For other lifetimes, layouts or stream patterns,
+pass preallocated storage as an argument. Device shared memory remains
+independent of these host allocations.
 
 Standalone wrappers target native 64-bit Linux and cannot import external
-runtime modules. Pass temporary device storage between launches as a
-preallocated tensor argument. Host-side ``T.alloc_tensor`` requires TIRx
-runtime workspace callbacks. Device-side shared memory remains available.
-A launch without tensor arguments uses the current CUDA context. If the
+runtime modules. A launch without tensor arguments uses the current CUDA context. If the
 calling thread has no context, the wrapper initializes one on the current
 device. The GPU must support each image that executes.
 
@@ -313,6 +389,19 @@ raises an error so that a CUDA status cannot be silently discarded.
 
    query = tvm_tirx.compile(device_count, target="cuda")
    count = query["device_count"]()
+
+Dot syntax uses the same checked calls. Known APIs describe the number of
+inputs and the optional leading output pointer, so you can omit ``out=``
+or supply it explicitly. For other status-returning APIs, specify
+``out=`` or supply all C arguments. The string form continues to take
+explicit arguments and never infers an output.
+
+.. code-block:: python
+
+   @T.function
+   def current_device() -> T.int32:
+       T.cuda.driver.cuInit(0)
+       return T.cuda.runtime.cudaGetDevice()
 
 Checked calls also compose with launches. For example, a host function
 can select a device by ordinal before launching a kernel without arguments.

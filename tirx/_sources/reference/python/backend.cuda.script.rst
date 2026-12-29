@@ -47,7 +47,11 @@ Functions
    :toctree: generated/
    :template: autosummary/callable.rst
 
+   kernel
    launch
+   stream
+   record_event
+   wait_event
    default_stream
    driver
    runtime
